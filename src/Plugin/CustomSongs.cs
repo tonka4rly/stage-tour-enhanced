@@ -36,6 +36,9 @@ namespace StageTourEnhanced
         private static ConfigEntry<string> _folders;
         public static ConfigEntry<bool> Enabled;
         public static ConfigEntry<bool> ArcadeRechart;
+        public static ConfigEntry<bool> ArcadeMix;
+        /// One switch per part the arcade mix may use, indexed by ArcadeMix.Source.
+        public static readonly ConfigEntry<bool>[] MixParts = new ConfigEntry<bool>[6];
 
         public static bool IsCustom(string id) => id != null && id.StartsWith(IdPrefix, StringComparison.Ordinal) && ById.ContainsKey(id);
 
@@ -49,6 +52,17 @@ namespace StageTourEnhanced
                 "Re-chart the 4-lane and 5-lane arcade charts for two thumbs: no chords under one thumb, fast notes alternate thumbs, " +
                 "fast repeats go to yellow and dense runs become chords. Applies from the next song; difficulty ratings update after a restart.");
             StageTourEnhanced.Charts.ArcadeRechart.Enabled = ArcadeRechart.Value;
+            ArcadeMix = config.Bind("Arcade", "MixInstruments", false,
+                "Build the arcade charts from the most fun part in each section (guitar, rhythm, bass, keys, drums or the vocal melody) " +
+                "instead of always the lead guitar. Difficulty ratings follow; applies from the next song, ratings after a restart.");
+            StageTourEnhanced.Charts.ArcadeMix.Enabled = ArcadeMix.Value;
+            foreach (StageTourEnhanced.Charts.ArcadeMix.Source s in Enum.GetValues(typeof(StageTourEnhanced.Charts.ArcadeMix.Source)))
+            {
+                var src = s;
+                var entry = config.Bind("Arcade", "Mix" + src, true, $"Let the arcade mix use the {src} part (only when MixInstruments is on).");
+                StageTourEnhanced.Charts.ArcadeMix.Allowed[(int)src] = entry.Value;
+                MixParts[(int)src] = entry;
+            }
             Directory.CreateDirectory(defaultFolder);
 
             Scan();
@@ -163,9 +177,11 @@ namespace StageTourEnhanced
         /// Results of reading each song's chart, so unchanged songs load instantly next launch.
         private sealed class SongCache
         {
-            // 3: arcade charts and their ratings. The re-chart changes those charts and so their ratings: 11 with it on,
-            // so turning it on or off rebuilds the cache.
-            private static int Version => StageTourEnhanced.Charts.ArcadeRechart.Enabled ? 11 : 3;
+            // 3: arcade charts and their ratings. The arcade options change those charts and so their ratings:
+            // 10 + 1 (re-chart) + 2 (instrument mix) + 4 x the parts the mix may use, so changing any rebuilds the cache.
+            private static int Version => !StageTourEnhanced.Charts.ArcadeRechart.Enabled && !StageTourEnhanced.Charts.ArcadeMix.Enabled ? 3
+                : 10 + (StageTourEnhanced.Charts.ArcadeRechart.Enabled ? 1 : 0)
+                  + (StageTourEnhanced.Charts.ArcadeMix.Enabled ? 2 + 4 * StageTourEnhanced.Charts.ArcadeMix.AllowedMask : 0);
             private readonly System.Collections.Concurrent.ConcurrentDictionary<string, JsonObject> _items = new();
             private bool _dirty;
             private static string FilePath => Path.Combine(Plugin.DataDir, "song-cache.json");
@@ -418,6 +434,7 @@ namespace StageTourEnhanced
                 }
                 catch (Exception ve) { Plugin.L.LogError($"[venue] {e.Song.Ini.Name}: {ve}"); }
                 Plugin.L.LogInfo($"[chart] built '{e.Song.Ini.Name}'");
+                if (pc.ArcadeMixPlan != null) Plugin.L.LogInfo($"[arcade] {e.Song.Ini.Name} mix: {pc.ArcadeMixPlan}");
             }
             catch (Exception ex)
             {

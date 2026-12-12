@@ -104,6 +104,14 @@ namespace StageTourEnhanced
             b.Toggle("Show Custom Songs (restart to apply)", () => CustomSongs.Enabled.Value, v => { CustomSongs.Enabled.Value = v; Plugin.Cfg.Save(); });
             b.Toggle("Arcade Re-chart For Two Thumbs", () => CustomSongs.ArcadeRechart.Value,
                 v => { CustomSongs.ArcadeRechart.Value = v; StageTourEnhanced.Charts.ArcadeRechart.Enabled = v; Plugin.Cfg.Save(); });
+            b.Toggle("Arcade Mixes Instruments (Vocals, Drums, Keys...)", () => CustomSongs.ArcadeMix.Value,
+                v => { CustomSongs.ArcadeMix.Value = v; StageTourEnhanced.Charts.ArcadeMix.Enabled = v; Plugin.Cfg.Save(); });
+            foreach (StageTourEnhanced.Charts.ArcadeMix.Source s in Enum.GetValues(typeof(StageTourEnhanced.Charts.ArcadeMix.Source)))
+            {
+                int i = (int)s;
+                b.Toggle("    Mix Uses " + s, () => CustomSongs.MixParts[i].Value,
+                    v => { CustomSongs.MixParts[i].Value = v; StageTourEnhanced.Charts.ArcadeMix.Allowed[i] = v; Plugin.Cfg.Save(); });
+            }
 
             b.Header("Audio");
             foreach (var bus in Audio.AudioOptions.Buses)

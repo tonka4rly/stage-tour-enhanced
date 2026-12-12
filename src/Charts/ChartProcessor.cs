@@ -54,6 +54,8 @@ namespace StageTourEnhanced.Charts
         public readonly List<(long micros, string name)> Sections = new();
         public VocalsOut Vocals;
         public long LastNoteMicros;
+        /// Which part the arcade charts come from, per section (when the arcade mix is on), for the log.
+        public string ArcadeMixPlan;
     }
 
     public static class ChartProcessor
@@ -88,6 +90,12 @@ namespace StageTourEnhanced.Charts
                           : outp.Frets.TryGetValue(Part.Guitar, out var lead) ? lead
                           : outp.Frets.TryGetValue(Part.Rhythm, out var rhy) ? rhy
                           : outp.Frets.TryGetValue(Part.Bass, out var bas) ? bas : null;
+            // A hand-authored arcade chart wins; otherwise the arcade mix, when on, picks a part per section.
+            if (arcade == null && ArcadeMix.Enabled)
+            {
+                var mixed = ArcadeMix.Build(data, tempo, raw => ProcessFrets(data, raw, tempo, ini), out var plan);
+                if (mixed != null) { padSource = mixed; outp.ArcadeMixPlan = plan; }
+            }
             outp.FourPad = PadConverter.Convert(padSource, 4);
             outp.FivePad = PadConverter.Convert(padSource, 5);
 
