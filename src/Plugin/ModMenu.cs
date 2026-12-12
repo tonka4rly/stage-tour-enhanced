@@ -141,6 +141,11 @@ namespace StageTourEnhanced
             b.Header("Tour");
             b.Slider("Tour Icon Size", () => TourHud.IconSize.Value, v => { TourHud.IconSize.Value = Math.Clamp(v, 25, 100); Plugin.Cfg.Save(); }, 25, 100, 5);
             b.Slider("Tour Icon Opacity", () => TourHud.IconOpacity.Value, v => { TourHud.IconOpacity.Value = v; Plugin.Cfg.Save(); });
+            b.Slider("Tour Goals Size", () => TourHud.GoalsSize.Value, v => { TourHud.GoalsSize.Value = Math.Clamp(v, 25, 100); Plugin.Cfg.Save(); }, 25, 100, 5);
+            b.Slider("Tour Goals Size (Co-op)", () => TourHud.GoalsSizeCoop.Value, v => { TourHud.GoalsSizeCoop.Value = Math.Clamp(v, 25, 100); Plugin.Cfg.Save(); }, 25, 100, 5);
+            b.Slider("Tour Goals Opacity", () => TourHud.GoalsOpacity.Value, v => { TourHud.GoalsOpacity.Value = v; Plugin.Cfg.Save(); });
+            b.Slider("Tour Goals Left / Right", () => TourHud.GoalsX.Value, v => { TourHud.GoalsX.Value = Math.Clamp(v, -50, 50); Plugin.Cfg.Save(); }, -50, 50, 2);
+            b.Slider("Tour Goals Down / Up", () => TourHud.GoalsY.Value, v => { TourHud.GoalsY.Value = Math.Clamp(v, -50, 50); Plugin.Cfg.Save(); }, -50, 50, 2);
             b.Toggle("Co-op Tour", () => TourSync.Enabled.Value, v => { TourSync.Enabled.Value = v; Plugin.Cfg.Save(); });
             b.Toggle("Pause If A Controller Disconnects", () => DisconnectGuard.Enabled.Value, v => { DisconnectGuard.Enabled.Value = v; Plugin.Cfg.Save(); });
 

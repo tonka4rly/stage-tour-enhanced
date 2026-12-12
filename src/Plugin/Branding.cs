@@ -40,7 +40,7 @@ namespace StageTourEnhanced
                 var r = img.rectTransform.rect;
                 var name = ((img.sprite != null ? img.sprite.name : "") + "|" + img.gameObject.name).ToLowerInvariant();
                 if (!_loggedImages && r.width > 400) (big ??= new List<string>()).Add($"{name} {r.width:0}x{r.height:0}");
-                if (!name.Contains("logo") || r.width < 300) continue;
+                if (!name.Contains("logo") || r.width < 300 || r.width > 2000) continue;
                 if (name.Contains("redoctane") || name.Contains("gibson") || name.Contains("unity") || name.Contains("fmod")
                     || name.Contains("partner") || name.Contains("esrb") || name.Contains("pegi")) continue;
                 if (img.transform.Find(ChildName) != null) continue;

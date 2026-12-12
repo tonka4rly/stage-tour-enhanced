@@ -12,7 +12,7 @@ namespace StageTourEnhanced
 
         private void Update()
         {
-            ApiGuard.Tick(); Keybinds.PollCapture(); CoopNet.Tick(); Audio.AudioOptions.Tick(); Display.FocusTick(); Display.Tick(); DisconnectGuard.Tick(); TourSync.Tick(); TourSync.ImportTick(); OnlineTour.Tick(); MemberTourUi.Tick(); TourVote.Tick(); VoteHud.Tick(); LocalCoopTour.Tick(); Battle.Tick(); BattleSetup.Tick(); CoopDesires.Tick(); Branding.Tick();
+            ApiGuard.Tick(); Keybinds.PollCapture(); CoopNet.Tick(); Audio.AudioOptions.Tick(); Display.FocusTick(); Display.Tick(); DisconnectGuard.Tick(); TourSync.Tick(); TourSync.ImportTick(); OnlineTour.Tick(); MemberTourUi.Tick(); TourVote.Tick(); VoteHud.Tick(); LocalCoopTour.Tick(); Battle.Tick(); BattleSetup.Tick(); CoopDesires.Tick(); Branding.Tick(); TourHud.Tick();
            
             if (Time.unscaledTime < _next) return;
             _next = Time.unscaledTime + 2f;

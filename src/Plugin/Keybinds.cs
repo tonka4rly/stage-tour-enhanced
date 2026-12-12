@@ -124,7 +124,7 @@ namespace StageTourEnhanced
 
         // Mouse buttons: actions only ever listen to the player's one device (the keyboard), so a mouse
         // button is bound as a spare key (F20-F24) and pressing the button presses that key, with the
-        // mouse event's own timestamp.
+        // mouse event's own timestamp (moved up to the last keyboard event's time if that is later).
         private static readonly string[] MouseButtons = { "leftButton", "rightButton", "middleButton", "forwardButton", "backButton" };
         private const int FirstSpareKey = 119; // UnityEngine.InputSystem.Key.F20
         private static bool _hooked;
@@ -160,9 +160,10 @@ namespace StageTourEnhanced
             try
             {
                 var mouse = Mouse.current;
-                if (mouse == null || device == null || device.Pointer != mouse.Pointer) return;
                 var kb = Keyboard.current;
-                if (kb == null) return;
+                if (mouse == null || kb == null || device == null) return;
+                if (device.Pointer == kb.Pointer) { OnKeyboardEvent(ev); return; }
+                if (device.Pointer != mouse.Pointer) return;
                 int down = 0;
                 for (int i = 0; i < MouseButtons.Length; i++)
                 {
@@ -175,7 +176,8 @@ namespace StageTourEnhanced
                 if (down == _mouseDown) return;
                 _mouseDown = down;
                 var raw = (byte*)ev.data;
-                double internalTime = *(double*)(raw + 12);
+                double internalTime = *(double*)(raw + 8); // event time sits at byte 8 (NativeInputEvent: type, size, device, time, id)
+                if (internalTime < _lastKeyboardTime) internalTime = _lastKeyboardTime; // never before a key already seen
                 // Send the spare-key bytes (F20..F24 sit in bytes 14 and 15 of the keyboard's key bits).
                 byte* e = stackalloc byte[32];
                 for (int byteIndex = 14; byteIndex <= 15; byteIndex++)
@@ -190,7 +192,7 @@ namespace StageTourEnhanced
                     *(int*)e = 0x444C5441;                 // 'DLTA' delta state event
                     *(ushort*)(e + 4) = 29;                // size
                     *(ushort*)(e + 6) = (ushort)kb.deviceId;
-                    *(double*)(e + 12) = internalTime;
+                    *(double*)(e + 8) = internalTime;
                     *(int*)(e + 20) = 0x4B455953;          // 'KEYS' keyboard state
                     *(uint*)(e + 24) = (uint)byteIndex;
                     e[28] = value;
@@ -202,6 +204,44 @@ namespace StageTourEnhanced
         }
 
         private static bool _mouseErr;
+
+        /// Time of the latest keyboard event, in the input system's own event clock.
+        private static double _lastKeyboardTime;
+
+        /// Keyboard events keep their times in order: a spare-key event stamped before a key that the game already
+        /// handled makes it end held notes early or skip taps ("Cannot rebase sustain to an earlier tick").
+        private static unsafe void OnKeyboardEvent(UnityEngine.InputSystem.LowLevel.InputEventPtr ev)
+        {
+            var raw = (byte*)ev.data;
+            if (raw == null) return;
+            double* time = (double*)(raw + 8);
+            bool ours = *(int*)raw == 0x444C5441 && *(int*)(raw + 20) == 0x4B455953
+                        && (*(uint*)(raw + 24) == 14 || *(uint*)(raw + 24) == 15);
+            if (ours && *time < _lastKeyboardTime) *time = _lastKeyboardTime;
+            else if (*time > _lastKeyboardTime) _lastKeyboardTime = *time;
+            if (!ours) KeepHeldMouseKeys(ev);
+        }
+
+        /// A key pressed between a click and its spare-key event can make the game skip that event as out of date,
+        /// and a real keyboard event can carry the whole keyboard state, which would release a held mouse button
+        /// mid-note. So every real keyboard state event also carries the mouse buttons' current state.
+        /// (Never re-stamp the spare-key event with a later time: the keyboard then ignores real key presses.)
+        private static unsafe void KeepHeldMouseKeys(UnityEngine.InputSystem.LowLevel.InputEventPtr ev)
+        {
+            var raw = (byte*)ev.data;
+            if (raw == null || *(int*)raw != 0x53544154) return;   // 'STAT' full state events only
+            if (*(int*)(raw + 20) != 0x4B455953) return;            // 'KEYS'
+            int stateSize = *(ushort*)(raw + 4) - 24;
+            byte* state = raw + 24;
+            for (int i = 0; i < MouseButtons.Length; i++)
+            {
+                int key = FirstSpareKey + i;
+                if (key / 8 >= stateSize) continue;
+                byte bit = (byte)(1 << (key % 8));
+                if ((_mouseDown & (1 << i)) != 0) state[key / 8] |= bit;
+                else state[key / 8] &= (byte)~bit;
+            }
+        }
 
         // The game's own button prompts would call the spare keys "F20", cut to "F2": show the mouse button instead.
         // The highway's lane buttons show key pictures, so these must be names the game has pictures for.
