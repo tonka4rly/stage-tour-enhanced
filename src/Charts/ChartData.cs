@@ -3,7 +3,9 @@ using System.Collections.Generic;
 
 namespace StageTourEnhanced.Charts
 {
-    public enum Part { Guitar, Bass, Rhythm, Drums, Vocals }
+    /// Arcade: an optional hand-authored arcade chart (MIDI track "PART ARCADE", five-fret layout); used only as the pad source.
+    /// Keys: five-fret keys ("PART KEYS" / [ExpertKeyboard]); read for the arcade, not shown as an instrument.
+    public enum Part { Guitar, Bass, Rhythm, Drums, Vocals, Arcade, Keys }
     public enum Diff { Easy = 0, Medium = 1, Hard = 2, Expert = 3 }
 
     public struct TempoEvent { public long Tick; public long MicrosPerQuarter; }
