@@ -13,7 +13,7 @@ namespace StageTourEnhanced
     {
         public const string GUID = "com.reuben.stagetourenhanced";
         public const string NAME = "Stage Tour Enhanced";
-        public const string VERSION = "0.7.1";
+        public const string VERSION = "0.7.2";
 
         internal static ManualLogSource L;
         internal static string DataDir;
