@@ -34,6 +34,7 @@ namespace StageTourEnhanced
             SentryBlock.CloseIfRunning();
             ApiGuard.Apply(harmony);
             CustomSongs.Init(Config, harmony);
+            CustomSongTag.Init(Config, harmony);
             Keybinds.Init(Config, harmony);
             NoStrum.Init(Config, harmony);
             ModMenu.Init(harmony);
