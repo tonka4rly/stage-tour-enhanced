@@ -75,7 +75,17 @@ namespace StageTourEnhanced.Charts
                 outp.Frets[part] = fp;
             }
 
-            var padSource = outp.Frets.TryGetValue(Part.Guitar, out var lead) ? lead
+            FretPartOut arcade = null;
+            for (int d = 0; d < 4; d++)
+                if (data.Frets.TryGetValue((Part.Arcade, (Diff)d), out var rawA) && !rawA.IsEmpty)
+                    (arcade ??= new FretPartOut()).Diffs[d] = ProcessFrets(data, rawA, tempo, ini);
+            if (arcade != null && outp.Frets.TryGetValue(Part.Guitar, out var g0))
+            {
+                arcade.StarPower.AddRange(g0.StarPower);
+                arcade.Solos.AddRange(g0.Solos);
+            }
+            var padSource = arcade != null ? arcade
+                          : outp.Frets.TryGetValue(Part.Guitar, out var lead) ? lead
                           : outp.Frets.TryGetValue(Part.Rhythm, out var rhy) ? rhy
                           : outp.Frets.TryGetValue(Part.Bass, out var bas) ? bas : null;
             outp.FourPad = PadConverter.Convert(padSource, 4);
