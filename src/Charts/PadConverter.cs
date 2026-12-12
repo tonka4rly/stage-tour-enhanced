@@ -62,6 +62,7 @@ namespace StageTourEnhanced.Charts
                     list.Add(o);
                 }
             }
+            for (int d = 0; d < 4; d++) ArcadeRechart.Apply(outp.Diffs[d], lanes, d);
             foreach (var list in outp.Diffs) TrimSustains(list);
             if (outp.IsEmpty) return null;
             outp.StarPower.AddRange(src.StarPower);

@@ -35,6 +35,7 @@ namespace StageTourEnhanced
         public static readonly Dictionary<string, Entry> ById = new();
         private static ConfigEntry<string> _folders;
         public static ConfigEntry<bool> Enabled;
+        public static ConfigEntry<bool> ArcadeRechart;
 
         public static bool IsCustom(string id) => id != null && id.StartsWith(IdPrefix, StringComparison.Ordinal) && ById.ContainsKey(id);
 
@@ -44,6 +45,10 @@ namespace StageTourEnhanced
             _folders = config.Bind("Songs", "Folders", defaultFolder,
                 "Folders to scan for custom songs (.sng files, Clone Hero song folders or Rock Band CON packages). Separate multiple folders with ';'.");
             Enabled = config.Bind("Songs", "Enabled", true, "Show custom songs in the song list (takes effect after a restart).");
+            ArcadeRechart = config.Bind("Arcade", "Rechart", true,
+                "Re-chart the 4-lane and 5-lane arcade charts for two thumbs: no chords under one thumb, fast notes alternate thumbs, " +
+                "fast repeats go to yellow and dense runs become chords. Applies from the next song; difficulty ratings update after a restart.");
+            StageTourEnhanced.Charts.ArcadeRechart.Enabled = ArcadeRechart.Value;
             Directory.CreateDirectory(defaultFolder);
 
             Scan();
@@ -158,7 +163,9 @@ namespace StageTourEnhanced
         /// Results of reading each song's chart, so unchanged songs load instantly next launch.
         private sealed class SongCache
         {
-            private const int Version = 3; // 3: arcade charts and their ratings
+            // 3: arcade charts and their ratings. The re-chart changes those charts and so their ratings: 11 with it on,
+            // so turning it on or off rebuilds the cache.
+            private static int Version => StageTourEnhanced.Charts.ArcadeRechart.Enabled ? 11 : 3;
             private readonly System.Collections.Concurrent.ConcurrentDictionary<string, JsonObject> _items = new();
             private bool _dirty;
             private static string FilePath => Path.Combine(Plugin.DataDir, "song-cache.json");
