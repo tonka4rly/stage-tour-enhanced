@@ -33,6 +33,8 @@ namespace StageTourEnhanced.Charts
                     case "PART GUITAR": case "T1 GEMS": ReadFrets(data, t, Part.Guitar, multiplierNote); break;
                     case "PART BASS": ReadFrets(data, t, Part.Bass, multiplierNote); break;
                     case "PART RHYTHM": ReadFrets(data, t, Part.Rhythm, multiplierNote); break;
+                    case "PART ARCADE": ReadFrets(data, t, Part.Arcade, multiplierNote); break;
+                    case "PART KEYS": ReadFrets(data, t, Part.Keys, multiplierNote); break;
                     case "PART DRUMS": case "PART DRUM": ReadDrums(data, t, ini, multiplierNote); break;
                     case "PART VOCALS": ReadVocals(data.Vocals[0], t); break;
                     case "HARM1": case "PART HARM1": ReadVocals(data.Vocals[1], t); break;

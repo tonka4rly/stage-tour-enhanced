@@ -14,7 +14,7 @@ namespace StageTourEnhanced.Charts
 
         private static readonly Dictionary<string, Part> InstrumentSuffixes = new(StringComparer.OrdinalIgnoreCase)
         {
-            ["Single"] = Part.Guitar, ["DoubleBass"] = Part.Bass, ["DoubleRhythm"] = Part.Rhythm, ["Drums"] = Part.Drums,
+            ["Single"] = Part.Guitar, ["DoubleBass"] = Part.Bass, ["DoubleRhythm"] = Part.Rhythm, ["Drums"] = Part.Drums, ["Keyboard"] = Part.Keys,
         };
 
         public static ChartData Read(byte[] bytes) => Read(Decode(bytes));

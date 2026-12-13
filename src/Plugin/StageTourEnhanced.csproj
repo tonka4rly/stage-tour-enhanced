@@ -21,7 +21,7 @@
     <Compile Include="../Charts/*.cs" />
     <Reference Include="$(GameDir)/dotnet/*.dll" Exclude="$(GameDir)/dotnet/Microsoft.DiaSymReader.Native.amd64.dll;$(GameDir)/dotnet/clretwrc.dll;$(GameDir)/dotnet/clrjit.dll;$(GameDir)/dotnet/coreclr.dll;$(GameDir)/dotnet/dbgshim.dll;$(GameDir)/dotnet/hostpolicy.dll;$(GameDir)/dotnet/mscordaccore*.dll;$(GameDir)/dotnet/mscordbi.dll;$(GameDir)/dotnet/mscorrc.dll;$(GameDir)/dotnet/msquic.dll;$(GameDir)/dotnet/System.IO.Compression.Native.dll" Private="false" />
     <Reference Include="$(GameDir)/BepInEx/core/BepInEx.Core.dll;$(GameDir)/BepInEx/core/BepInEx.Unity.IL2CPP.dll;$(GameDir)/BepInEx/core/BepInEx.Unity.Common.dll;$(GameDir)/BepInEx/core/0Harmony.dll;$(GameDir)/BepInEx/core/Il2CppInterop.Runtime.dll;$(GameDir)/BepInEx/core/Il2CppInterop.Common.dll" Private="false" />
-    <Reference Include="$(GameDir)/BepInEx/interop/*.dll" Private="false" />
+    <Reference Include="$(GameDir)/BepInEx/interop/*.dll" Exclude="$(GameDir)/BepInEx/interop/Sentry.System.Text.Json.dll" Private="false" />
   </ItemGroup>
   <Target Name="DeployToGame" AfterTargets="Build" Condition="'$(OS)' == 'Windows_NT' And Exists('$(GameDir)/BepInEx/plugins')">
     <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(GameDir)/BepInEx/plugins/StageTourEnhanced" />
