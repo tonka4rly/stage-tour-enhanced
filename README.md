@@ -40,6 +40,8 @@ Requires a copy of Stage Tour owned on Steam. The first modded launch takes a mi
 
 **Linux / Steam Deck:** run the launcher with Wine, and in Steam set Stage Tour's Launch Options to `WINEDLLOVERRIDES="winhttp=n,b" %command%` so Proton loads the mod.
 
+**Native Linux build (experimental, no launcher):** close the game and run `python3 install.py --mod <path to StageTourEnhanced.dll>` with the script from `src/Linux`. The DLL must come from a version of the mod that supports this build. It installs BepInEx and the mod, and fixes a [BepInEx bug](https://github.com/MarcDufresne/CSL-Custom-Song-Loader/tree/main/Linux) that makes the game crash at random while songs load. Then set the Launch Options to `./run_bepinex.sh %command%`. Run it again to update. If BepInEx for Windows was in the game folder, it's moved to `ste-backup-<date>`, so the mod no longer runs through Proton until you put it back. The game may crash as it closes.
+
 Not yet supported: harmonies on custom songs, encrypted (official) Rock Band DLC. Online co-op Tour (with modded party members) is experimental.
 
 ## Building

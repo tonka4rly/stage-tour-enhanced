@@ -76,8 +76,8 @@ namespace StageTourEnhanced.Charts
             }
             else if (Directory.Exists(path))
             {
-                var iniPath = Path.Combine(path, "song.ini");
-                s.Ini = File.Exists(iniPath) ? SongIni.Parse(TextDecoding.Decode(File.ReadAllBytes(iniPath))) : new SongIni();
+                var iniPath = SongFiles.Find(path, "song.ini");
+                s.Ini = iniPath != null ? SongIni.Parse(TextDecoding.Decode(File.ReadAllBytes(iniPath))) : new SongIni();
                 names = Directory.GetFiles(path).Select(Path.GetFileName);
             }
             else throw new FileNotFoundException("Not an .sng file or song folder", path);
