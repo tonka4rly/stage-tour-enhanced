@@ -49,12 +49,23 @@ namespace StageTourEnhanced
         }
         private static readonly Dictionary<IntPtr, Part> _parts = new();
 
+        /// Off on native Linux: see Init.
+        public static bool Available => !OperatingSystem.IsLinux();
+
         public static void Init(ConfigFile config, Harmony harmony)
         {
             Enabled = config.Bind("Controls", "KeyboardNoStrum", false,
                 "Keyboard: the guitar and bass strum by themselves when the frets you press match the next note. Open notes still use the strum key.");
             WindowMs = config.Bind("Controls", "KeyboardNoStrumWindowMs", 100,
                 "Keyboard auto-strum: how far (in milliseconds) before or after a note a fret press still strums for it.");
+
+            // The fret methods take a CallbackContext by value. On native Linux, a patched method gets such a struct
+            // garbled (it's passed in registers there), and the game crashes on the first fret press.
+            if (!Available)
+            {
+                if (Enabled.Value) Plugin.L.LogWarning("Keyboard auto-strum isn't available on native Linux.");
+                return;
+            }
 
             var methods = AccessTools.GetDeclaredMethods(typeof(PlayerInputs));
             int frets = 0;

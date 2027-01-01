@@ -11,17 +11,8 @@ namespace StageTourEnhanced.Audio
         [DllImport("opus", CallingConvention = CallingConvention.Cdecl)] private static extern int opus_decode(IntPtr st, byte* data, int len, short* pcm, int frameSize, int decodeFec);
         [DllImport("opus", CallingConvention = CallingConvention.Cdecl)] private static extern void opus_decoder_destroy(IntPtr st);
 
-        internal static IntPtr Resolver(string name, System.Reflection.Assembly asm, DllImportSearchPath? path)
-        {
-            string file = name switch { "fmodstudio" => "fmodstudio.dll", "opus" => "opus.dll", "sentry" => "sentry.dll", _ => null };
-            if (file == null) return IntPtr.Zero;
-            var h = GetModuleHandleW(file);
-            if (h != IntPtr.Zero) return h;
-            var dir = Path.Combine(BepInEx.Paths.GameRootPath, "StageTour_Data", "Plugins", "x86_64", file);
-            return File.Exists(dir) ? NativeLibrary.Load(dir) : NativeLibrary.Load(name, asm, path);
-        }
-
-        [DllImport("kernel32", CharSet = CharSet.Unicode)] private static extern IntPtr GetModuleHandleW(string name);
+        internal static IntPtr Resolver(string name, System.Reflection.Assembly asm, DllImportSearchPath? path) =>
+            NativeLibs.Resolve(name, BepInEx.Paths.GameDataPath);
 
         public static bool IsOpus(byte[] data) =>
             data.Length > 36 && data[0] == 'O' && data[1] == 'g' && data[2] == 'g' && data[3] == 'S'

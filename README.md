@@ -40,6 +40,13 @@ Requires a copy of Stage Tour owned on Steam. The first modded launch takes a mi
 
 **Linux / Steam Deck:** run the launcher with Wine, and in Steam set Stage Tour's Launch Options to `WINEDLLOVERRIDES="winhttp=n,b" %command%` so Proton loads the mod.
 
+**Native Linux build (experimental, no launcher):**
+1. Unzip `BepInEx-Unity.IL2CPP-linux-x64` 6.0.0-be.794 from [BepInEx's builds](https://builds.bepinex.dev/projects/bepinex_be) into the game folder.
+2. Copy `StageTourEnhanced.dll` to `BepInEx/plugins/StageTourEnhanced/`.
+3. Set the Launch Options to `./run_bepinex.sh %command%`.
+
+If the game crashes at random while it loads songs, it's probably a [known bug](https://github.com/MarcDufresne/CSL-Custom-Song-Loader/tree/main/Linux) in the `libdobby.so` that BepInEx ships; that page has a patch for it. The game may also crash as it closes. Keyboard auto-strum isn't available on this build.
+
 Not yet supported: harmonies on custom songs, encrypted (official) Rock Band DLC. Online co-op Tour (with modded party members) is experimental.
 
 ## Building
