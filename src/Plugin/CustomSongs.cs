@@ -77,7 +77,7 @@ namespace StageTourEnhanced
                 if (!Directory.Exists(folder)) { Plugin.L.LogWarning($"Song folder not found: {folder}"); continue; }
                 paths.AddRange(FindSongs(folder));
             }
-            paths = paths.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            paths = paths.Distinct(SongFiles.PathComparer(OperatingSystem.IsWindows())).ToList();
 
             // Songs are read in parallel (chart parsing is the slow part), and a song whose chart and
             // song.ini haven't changed since last launch skips parsing entirely (song-cache.json).
@@ -183,8 +183,8 @@ namespace StageTourEnhanced
             public static string Stamp(string path)
             {
                 if (File.Exists(path)) { var f = new FileInfo(path); return f.Length + ":" + f.LastWriteTimeUtc.Ticks; }
-                var ini = Path.Combine(path, "song.ini");
-                if (!File.Exists(ini)) return "noini";
+                var ini = SongFiles.Find(path, "song.ini");
+                if (ini == null) return "noini";
                 var fi = new FileInfo(ini);
                 return fi.Length + ":" + fi.LastWriteTimeUtc.Ticks;
             }
