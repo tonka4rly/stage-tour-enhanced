@@ -11,12 +11,16 @@ namespace StageTourEnhanced.Charts
         public static string Find(string dir, string name)
         {
             var exact = Path.Combine(dir, name);
-            if (File.Exists(exact)) return exact;
+            if (Readable(exact)) return exact;
             if (!Directory.Exists(dir)) return null;
             return Directory.GetFiles(dir)
-                .Where(f => Path.GetFileName(f).Equals(name, StringComparison.OrdinalIgnoreCase))
+                .Where(f => Path.GetFileName(f).Equals(name, StringComparison.OrdinalIgnoreCase) && Readable(f))
                 .OrderBy(f => f, StringComparer.Ordinal).FirstOrDefault();
         }
+
+        // File.Exists also says yes to a link whose target is gone.
+        private static bool Readable(string path) =>
+            File.Exists(path) && (new FileInfo(path).LinkTarget == null || File.ResolveLinkTarget(path, true)?.Exists == true);
 
         /// Whether two paths are the same one: upper and lower case only differ outside Windows.
         public static StringComparer PathComparer(bool windows) => windows ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
