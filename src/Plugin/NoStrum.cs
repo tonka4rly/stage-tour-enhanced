@@ -49,8 +49,12 @@ namespace StageTourEnhanced
         }
         private static readonly Dictionary<IntPtr, Part> _parts = new();
 
-        /// Off on native Linux: see Init.
-        public static bool Available => !OperatingSystem.IsLinux();
+        // The fret methods take a CallbackContext by value. On native Linux, a patched method gets such a struct
+        // garbled (it's passed in registers there), and the game crashes on the first fret press. So they are left
+        // alone there, and the player's own device tells whether they play on a keyboard.
+        private static readonly bool FretHooks = !OperatingSystem.IsLinux();
+        private static Harmony _harmony;
+        private static bool _handlerHooked;
 
         public static void Init(ConfigFile config, Harmony harmony)
         {
@@ -59,11 +63,12 @@ namespace StageTourEnhanced
             WindowMs = config.Bind("Controls", "KeyboardNoStrumWindowMs", 100,
                 "Keyboard auto-strum: how far (in milliseconds) before or after a note a fret press still strums for it.");
 
-            // The fret methods take a CallbackContext by value. On native Linux, a patched method gets such a struct
-            // garbled (it's passed in registers there), and the game crashes on the first fret press.
-            if (!Available)
+            _harmony = harmony;
+            if (!FretHooks)
             {
-                if (Enabled.Value) Plugin.L.LogWarning("Keyboard auto-strum isn't available on native Linux.");
+                // Only hook the game's input once the option is on: nothing else needs it.
+                Enabled.SettingChanged += (_, _) => HookHandlerIfEnabled();
+                HookHandlerIfEnabled();
                 return;
             }
 
@@ -76,13 +81,44 @@ namespace StageTourEnhanced
                 harmony.Patch(m, prefix: new HarmonyMethod(typeof(NoStrum), nameof(FretKeyPrefix)));
                 frets++;
             }
+            bool handler = HookHandler();
+            if (frets < FretMethods.Length || !handler)
+                Plugin.L.LogWarning($"Keyboard auto-strum: {frets}/{FretMethods.Length} fret hooks, input hook {(handler ? "found" : "missing")}.");
+        }
+
+        private static void HookHandlerIfEnabled()
+        {
+            if (!Enabled.Value || _handlerHooked) return;
+            try
+            {
+                if (HookHandler()) Plugin.L.LogInfo("Keyboard auto-strum: on, going by each player's device.");
+                else Plugin.L.LogWarning("Keyboard auto-strum: input hook missing.");
+            }
+            catch (Exception e) { Warn(e); }
+        }
+
+        private static bool HookHandler()
+        {
             // Every gameplay input reaches the controller through this interface method, with its time
             // already in song time; inputs handed to it here are played like real ones. (HandleGameplayButton
-            // and SendGameplayInput are inlined in the game build, so patches on them never run.)
+            // and SendGameplayInput are inlined in the Windows build, so patches on them never run there.)
             var handler = AccessTools.GetDeclaredMethods(typeof(PlayerController)).FirstOrDefault(x => x.Name == HandlerMethod);
-            if (handler != null) harmony.Patch(handler, postfix: new HarmonyMethod(typeof(NoStrum), nameof(InputPostfix)));
-            if (frets < FretMethods.Length || handler == null)
-                Plugin.L.LogWarning($"Keyboard auto-strum: {frets}/{FretMethods.Length} fret hooks, input hook {(handler != null ? "found" : "missing")}.");
+            if (handler == null) return false;
+            _harmony.Patch(handler, postfix: new HarmonyMethod(typeof(NoStrum), nameof(InputPostfix)));
+            return _handlerHooked = true;
+        }
+
+        /// Whether this player's inputs come from a keyboard, by the device the game gave them.
+        private static bool HasKeyboard(IntPtr player)
+        {
+            var input = RebirthClient.Common.GlobalVariables.Input;
+            int count = input?._playerInputs?.Length ?? 0;
+            for (int i = 0; i < count; i++)
+            {
+                var inputs = input.GetPreferredInputs(i);
+                if (inputs?.Player?.Pointer == player) return inputs.Device?.TryCast<Keyboard>() != null;
+            }
+            return false;
         }
 
         // Remembers which players are pressing frets on a keyboard. Runs on every fret press and release,
@@ -120,7 +156,8 @@ namespace StageTourEnhanced
             {
                 var input = __0;
                 if (input.Action < (int)GuitarAction.Green || input.Action > (int)GuitarAction.Orange) return;
-                if (!_keyboardPlayers.Contains(__instance.Player?.Pointer ?? IntPtr.Zero)) return;
+                var player = __instance.Player?.Pointer ?? IntPtr.Zero;
+                if (player == IntPtr.Zero || !(FretHooks ? _keyboardPlayers.Contains(player) : HasKeyboard(player))) return;
                 var sel = __instance.Part;
                 if (sel.Instrument != Instrument.FiveFretGuitar && sel.Instrument != Instrument.FiveFretRhythm) return;
                 var part = PartFor(__instance, sel);

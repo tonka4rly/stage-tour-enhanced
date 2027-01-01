@@ -151,7 +151,7 @@ namespace StageTourEnhanced
 
             b.Header("Guitar Controls");
             b.Toggle("Tilt Activates Stage Power", () => Keybinds.TiltEnabled.Value, Keybinds.SetTilt);
-            if (NoStrum.Available) b.Toggle("Keyboard Auto-Strum (No Strum Key)", () => NoStrum.Enabled.Value, v => { NoStrum.Enabled.Value = v; Plugin.Cfg.Save(); });
+            b.Toggle("Keyboard Auto-Strum (No Strum Key)", () => NoStrum.Enabled.Value, v => { NoStrum.Enabled.Value = v; Plugin.Cfg.Save(); });
             foreach (var a in Keybinds.Guitar) b.Bind(a);
             b.Header("Drum Controls");
             foreach (var a in Keybinds.Drums) b.Bind(a);
