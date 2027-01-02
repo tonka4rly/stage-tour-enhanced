@@ -50,6 +50,9 @@ namespace StageTourEnhanced.Audio
 
             int rate = decoded.Values.First().Rate;
             long frames = decoded.Values.Max(b => b.Frames * (long)rate / b.Rate);
+            // The audio moves, not the notes: the chart stays the same for scores and for other players.
+            long skip = AudioTiming.SkipFrames(song.AudioOffsetMs, frames, rate);
+            frames -= skip;
             int lengthMs = (int)(frames * 1000 / rate);
 
             foreach (var (gameStem, sources) in StemSources)
@@ -62,7 +65,7 @@ namespace StageTourEnhanced.Audio
                 var buf = Marshal.AllocHGlobal((IntPtr)bytes);
                 try
                 {
-                    Mix(parts, (short*)buf, frames, rate);
+                    Mix(parts, (short*)buf, frames, rate, skip);
                     var ex = Fmod.CREATESOUNDEXINFO.Create();
                     ex.length = (uint)bytes; ex.numchannels = 2; ex.defaultfrequency = rate; ex.format = Fmod.FORMAT_PCM16;
 
@@ -86,7 +89,7 @@ namespace StageTourEnhanced.Audio
             Fmod.FMOD_Studio_EventInstance_Release(inst);
             Fmod.FMOD_Studio_System_FlushCommands(studio);
             Trace.Write($"audio: event 0x{inst.ToInt64():X} session {id} started (paused)");
-            Plugin.L.LogInfo($"[audio] {song.Ini.Name}: {session.Sounds.Count} stems ({string.Join(", ", session.Sounds.Keys)}), {lengthMs / 1000.0:0.0}s @ {rate} Hz");
+            Plugin.L.LogInfo($"[audio] {song.Ini.Name}: {session.Sounds.Count} stems ({string.Join(", ", session.Sounds.Keys)}), {lengthMs / 1000.0:0.0}s @ {rate} Hz{(skip != 0 ? $", offset {skip * 1000.0 / rate:0} ms" : "")}");
             return (inst, lengthMs);
         }
 
@@ -380,15 +383,16 @@ namespace StageTourEnhanced.Audio
                 };
         }
 
-        private static void Mix(List<PcmBuffer> parts, short* dst, long frames, int rate)
+        private static void Mix(List<PcmBuffer> parts, short* dst, long frames, int rate, long skip)
         {
             for (long f = 0; f < frames; f++)
             {
                 int l = 0, r = 0;
+                long from = f + skip;
                 foreach (var b in parts)
                 {
-                    long sf = b.Rate == rate ? f : f * b.Rate / rate;
-                    if (sf >= b.Frames) continue;
+                    long sf = b.Rate == rate ? from : from * b.Rate / rate;
+                    if (from < 0 || sf >= b.Frames) continue;
                     if (b.Channels == 1) { int v = b.Samples[sf]; l += v; r += v; }
                     else { l += b.Samples[sf * b.Channels]; r += b.Samples[sf * b.Channels + 1]; }
                 }

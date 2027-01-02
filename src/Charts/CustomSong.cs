@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
+using System.Threading;
 
 namespace StageTourEnhanced.Charts
 {
@@ -128,6 +129,21 @@ namespace StageTourEnhanced.Charts
                 ? MidiChartReader.Read(bytes, Ini)
                 : DotChartReader.Read(bytes);
         }
+
+        /// How much later the notes are in the music, in ms, than the chart's own times say: "delay" in song.ini,
+        /// or "Offset" in the .chart file if that is missing or 0.
+        public double AudioOffsetMs => _audioOffsetMs.Value;
+
+        // Several threads may ask for it at once. A failed read is tried again next time.
+        private readonly Lazy<double> _audioOffsetMs;
+
+        public CustomSong() => _audioOffsetMs = new Lazy<double>(ReadAudioOffsetMs, LazyThreadSafetyMode.PublicationOnly);
+
+        private double ReadAudioOffsetMs() => Ini.DelayMs != 0 ? Ini.DelayMs
+            : ChartFileName.EndsWith(".chart", StringComparison.OrdinalIgnoreCase) ? FiniteOrZero(ReadChart().ChartOffsetSeconds * 1000)
+            : 0;
+
+        private static double FiniteOrZero(double v) => double.IsFinite(v) ? v : 0;
 
         public ProcessedChart Load() => ChartProcessor.Process(ReadChart(), Ini);
 
